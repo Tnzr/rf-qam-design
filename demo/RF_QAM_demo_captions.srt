@@ -1,36 +1,39 @@
 1
-00:00:00,000 --> 00:00:18,537
+00:00:00,000 --> 00:00:18,338
 This presentation summarizes an end-to-end sixteen QAM RF system design at two point four gigahertz. The work covers modulation, pulse shaping, path loss, receiver noise, impairments, and an interactive optimization web application.
 
 2
-00:00:18,987 --> 00:00:46,590
+00:00:18,988 --> 00:00:46,390
 The transmitter groups four serial bits into each sixteen QAM symbol. Gray mapping is used on the in phase and quadrature four level rails, producing a twenty five megabaud symbol rate for a one hundred megabit per second data rate. The receiver chain follows the required cascade: input attenuator, low noise amplifier, filtering, mixer and local oscillator, additional filtering, and programmable gain.
 
 3
-00:00:47,040 --> 00:01:11,926
+00:00:47,040 --> 00:01:11,726
 The theoretical bit error rate is calculated with the exact Gray mapped square sixteen QAM expression. Solving that expression shows that a bit error rate of ten to the minus five requires an Eb over N zero of thirteen point four three decibels. Because each symbol carries four bits, this is equivalent to an Es over N zero of nineteen point four six decibels.
 
 4
-00:01:12,376 --> 00:01:33,134
+00:01:12,376 --> 00:01:32,934
 Root raised cosine pulse shaping controls the occupied bandwidth. With roll-off factor zero point three five, the twenty five megabaud signal occupies thirty three point seven five megahertz. The ninety decibel path loss block then reduces the zero dBm transmit channel power to minus ninety dBm at the receiver.
 
 5
-00:01:33,584 --> 00:02:05,262
+00:01:33,584 --> 00:02:05,062
 The default receiver uses a Qorvo TQP three M nine zero three seven low noise amplifier, an Analog Devices ADL five three five zero mixer, and an ADL five two four zero programmable gain amplifier. The cascade noise figure is three point four eight decibels. However, the fixed input power is the real problem: at minus ninety dBm and one hundred megabits per second, the thermal-noise input Eb over N zero is only three point nine eight decibels.
 
 6
-00:02:05,712 --> 00:02:32,008
+00:02:05,712 --> 00:02:31,808
 The interactive web application reproduces that default result. It exposes the link and receiver parameters as live controls, then updates the constellation, theoretical B E R curve, R R C spectrum, link budget waterfall, and cascade table. In the default configuration the power margin is minus twelve point nine four decibels, so the link does not close.
 
 7
-00:02:32,458 --> 00:03:04,658
+00:02:32,458 --> 00:03:04,458
 The auto optimizer searches component presets and allocates antenna gain up to a configurable maximum. With a twelve decibel antenna gain allowance, it selects the Mini-Circuits Z R L twenty four hundred L N plus, the Analog Devices L T C fifty five forty two mixer, and the ADL five two four zero. It closes the link with roughly zero point six dBm transmit power, but this is a boundary solution with essentially no fading or implementation margin.
 
 8
-00:03:05,108 --> 00:03:36,472
+00:03:05,108 --> 00:03:36,272
 Impairment analysis shows a different limitation. A zero point five decibel I Q amplitude mismatch contributes about two point nine percent deterministic E V M, while a zero point three degree phase mismatch contributes less than half a percent. The specified free-running receiver phase noise is much more damaging, rotating the outer constellation points and raising E V M to about thirty six percent in the simulated realization.
 
 9
-00:03:36,922 --> 00:04:04,315
+00:03:36,922 --> 00:04:04,116
 The central conclusion is that the original link is thermal-noise infeasible, not merely a component-selection problem. Closing it requires antenna gain, lower path loss, higher transmit power, lower data rate, coding gain, or a combination of those changes. The interactive application makes those tradeoffs immediate and provides a reproducible framework for further RF design exploration.
 
+10
+00:04:04,766 --> 00:04:31,097
+The project is now published as an open educational repository. It includes the report, executable Jupyter notebooks, Python and MATLAB-compatible source, generated figures, and the interactive simulator. The simulator is also hosted with GitHub Pages, so it can be launched directly in a browser. Scan the repository or simulator QR code to explore the design and reproduce the results.

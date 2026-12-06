@@ -1,4 +1,6 @@
-# YouTube metadata draft
+# YouTube metadata
+
+Published video: https://youtu.be/jxDPoyl_LXY
 
 ## Title
 AI-Based End-to-End 16-QAM RF System Design and Interactive Link Optimizer

@@ -48,7 +48,7 @@ The specified default \(-90\) dBm receive power cannot support uncoded 100 Mb/s 
 - [Narrated demo video](demo/RF_QAM_demo_presentation.mp4)
 - [Demo slides](demo/RF_QAM_demo_slides.pdf)
 - [YouTube captions](demo/RF_QAM_demo_captions.srt)
-- Hosted video: <https://youtu.be/UIbVAOtjSQw>
+- Hosted video: <https://youtu.be/jxDPoyl_LXY>
 
 ## Scan to open
 

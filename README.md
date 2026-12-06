@@ -1,5 +1,9 @@
 # AI-Based End-to-End 16-QAM RF System Design
 
+**Course:** EEEL 6439  
+**Instructor:** Dr. Elias Alwan  
+**Institution:** Florida International University
+
 Educational end-to-end RF communication-system design project: Gray-mapped 16-QAM modulation, root-raised-cosine pulse shaping, 90 dB path loss, commercial receiver cascade noise budget, I/Q mismatch, phase noise, EVM, and an interactive browser-based optimizer.
 
 ## Live interactive simulator

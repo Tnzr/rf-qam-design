@@ -3,9 +3,11 @@
 Published video: https://youtu.be/jxDPoyl_LXY
 
 ## Title
-AI-Based End-to-End 16-QAM RF System Design and Interactive Link Optimizer
+EEEL 6439 | AI-Based End-to-End 16-QAM RF System Design and Interactive Link Optimizer
 
 ## Description
+EEEL 6439, Dr. Elias Alwan, Florida International University.
+
 End-to-end 100 Mb/s 16-QAM communication-system design at 2.4 GHz: Gray-mapped BER analysis, RRC pulse shaping, 90 dB path loss, commercial receiver cascade noise budget, EVM impairments, thermal-noise feasibility, and a browser-based interactive optimizer.
 
 Key result: the default -90 dBm receive-power configuration is thermal-noise infeasible for uncoded BER 1e-5 at 100 Mb/s; the optimizer explores antenna-gain, transmit-power, and component-selection tradeoffs required to close the link.

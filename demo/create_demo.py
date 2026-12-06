@@ -68,7 +68,7 @@ def slide(title,subtitle,bullets,image=None,accent=ACCENT,footer=None,imagelayou
     if footer:
         d.text((80,H-62),footer,font=font(22),fill=MUTED)
     else:
-        d.text((80,H-62),'AI-assisted end-to-end RF system design  •  16-QAM at 2.4 GHz  •  github.com/Tnzr/rf-qam-design',font=font(22),fill=MUTED)
+        d.text((80,H-62),'EEEL 6439 • Dr. Elias Alwan • FIU  •  16-QAM at 2.4 GHz  •  github.com/Tnzr/rf-qam-design',font=font(22),fill=MUTED)
     try:
         qr=Image.open(ROOT+'/assets/github_repo_qr.png').convert('RGB').resize((112,112),Image.Resampling.LANCZOS)
         im.paste(qr,(W-145,H-145))

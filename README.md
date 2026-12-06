@@ -4,7 +4,7 @@ Educational end-to-end RF communication-system design project: Gray-mapped 16-QA
 
 ## Live interactive simulator
 
-**Launch the webapp:** <https://tnzr.github.io/rf-qam-design/>
+**Launch the webapp:** <https://rf-qam-design.bryan-garcia-b9r.workers.dev/>
 
 The simulator is a static HTML/CSS/JavaScript application. It requires no backend or build step and exposes transmit power, path loss, antenna gain, data rate, temperature, roll-off, component presets, passive losses, I/Q mismatch, and phase jitter.
 

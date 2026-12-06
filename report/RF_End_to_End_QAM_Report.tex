@@ -539,7 +539,7 @@ The web application is intended for design exploration rather than final hardwar
 
 The project is published as an educational GitHub repository at \url{https://github.com/Tnzr/rf-qam-design}. The repository contains the report source and PDF, Python and MATLAB-compatible implementations, executed Jupyter notebooks, generated figures, the interactive application, and the narrated presentation assets. Four notebooks provide a guided learning path: BER/link budget, RRC pulse shaping and spectra, receiver cascade noise figure, and EVM impairments.
 
-The application is also hosted as a static GitHub Pages site at \url{https://tnzr.github.io/rf-qam-design/}. Because it has no backend or build dependency, it can also be launched locally with \texttt{python3 -m http.server 4173} from the repository root.
+The application is also hosted as a static Cloudflare Workers site at \url{https://rf-qam-design.bryan-garcia-b9r.workers.dev/}. Because it has no backend or build dependency, it can also be launched locally with \texttt{python3 -m http.server 4173} from the repository root.
 
 \begin{figure}[H]
 \centering
@@ -580,7 +580,7 @@ The implementation used a Monte-Carlo/deterministic hybrid: pseudo-random bits a
 \item Gray-mapped 16-QAM requires \(E_b/N_0=13.43\) dB for uncoded BER \(10^{-5}\), equivalent to \(E_s/N_0=19.46\) dB.
 \item The selected commercial receiver cascade has 26.3 dB gain and 3.48 dB noise figure.
 \item The specified \(-90\) dBm input supplies only \(E_b/N_0=3.98\) dB at 100 Mb/s and 290 K. The link is therefore infeasible for the required uncoded BER without increased received power, coding, or changed link parameters.
-\item The project is published with executable educational notebooks and a hosted simulator at \url{https://tnzr.github.io/rf-qam-design/}.
+\item The project is published with executable educational notebooks and a hosted simulator at \url{https://rf-qam-design.bryan-garcia-b9r.workers.dev/}.
 \item The 0.5 dB amplitude and \(0.3^\circ\) phase mismatches are minor compared with target AWGN. The specified free-running phase noise is severe and requires a cleaner synthesizer or carrier recovery.
 \end{itemize}
 

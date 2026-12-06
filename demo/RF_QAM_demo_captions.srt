@@ -35,5 +35,5 @@ Impairment analysis shows a different limitation. A zero point five decibel I Q 
 The central conclusion is that the original link is thermal-noise infeasible, not merely a component-selection problem. Closing it requires antenna gain, lower path loss, higher transmit power, lower data rate, coding gain, or a combination of those changes. The interactive application makes those tradeoffs immediate and provides a reproducible framework for further RF design exploration.
 
 10
-00:04:04,766 --> 00:04:31,097
-The project is now published as an open educational repository. It includes the report, executable Jupyter notebooks, Python and MATLAB-compatible source, generated figures, and the interactive simulator. The simulator is also hosted with GitHub Pages, so it can be launched directly in a browser. Scan the repository or simulator QR code to explore the design and reproduce the results.
+00:04:04,766 --> 00:04:30,444
+The project is now published as an open educational repository. It includes the report, executable Jupyter notebooks, Python and MATLAB-compatible source, generated figures, and the interactive simulator. The simulator is also hosted with Cloudflare Workers, so it can be launched directly in a browser. Scan the repository or simulator QR code to explore the design and reproduce the results.

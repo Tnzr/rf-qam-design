@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>16-QAM RF Link Optimizer</title>
+<style>
+:root{--bg:#0b1020;--panel:#111a2e;--panel2:#16213a;--text:#eaf1ff;--muted:#8fa2c3;--accent:#5aa7ff;--good:#35c48d;--warn:#f0b94f;--bad:#ff6473;--line:#263653}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#070b16,#0c1428 55%,#0b1020);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif;font-size:14px}
+header{padding:24px 28px 14px;border-bottom:1px solid var(--line);display:flex;align-items:flex-end;justify-content:space-between;gap:18px}h1{font-size:24px;margin:0 0 5px}header p{margin:0;color:var(--muted);max-width:850px}.badge{padding:7px 11px;border-radius:999px;border:1px solid var(--line);background:#0d172a;color:var(--muted);white-space:nowrap}.badge.good{color:var(--good);border-color:#1e6d55}.badge.bad{color:var(--bad);border-color:#7d3440}
+main{display:grid;grid-template-columns:360px 1fr;gap:16px;padding:16px 20px 24px}.panel{background:rgba(17,26,46,.92);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:0 12px 30px #0004}.panel h2{font-size:15px;margin:0 0 12px;color:#cbdaf5}.panel h3{font-size:13px;margin:16px 0 8px;color:#9fc0ef}.control{margin:10px 0}.control label{display:flex;justify-content:space-between;color:#c4d2ec;margin-bottom:5px}.control output{color:var(--accent);font-variant-numeric:tabular-nums}input[type=range]{width:100%;accent-color:var(--accent)}select,input[type=number]{width:100%;background:#0b1426;color:var(--text);border:1px solid var(--line);border-radius:9px;padding:8px}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.buttonrow{display:flex;gap:10px;margin-top:16px}button{border:0;border-radius:10px;padding:10px 13px;font-weight:700;cursor:pointer}button.primary{background:linear-gradient(135deg,#3f8fff,#52d2ff);color:#03101f}button.secondary{background:#223453;color:#dce9ff;border:1px solid #354a72}.cards{display:grid;grid-template-columns:repeat(4,minmax(130px,1fr));gap:10px;margin-bottom:12px}.card{background:var(--panel2);border:1px solid var(--line);border-radius:13px;padding:11px}.card .label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}.card .value{font-size:19px;font-weight:800;margin-top:4px;font-variant-numeric:tabular-nums}.card .sub{font-size:11px;color:var(--muted);margin-top:3px}.goodv{color:var(--good)}.badv{color:var(--bad)}.warnv{color:var(--warn)}
+.charts{display:grid;grid-template-columns:1.15fr .85fr;gap:12px}.chartbox{background:#0b1426;border:1px solid var(--line);border-radius:14px;padding:10px}.chartbox h3{font-size:13px;margin:2px 0 8px;color:#bfd0ea}canvas{width:100%;height:310px;display:block}.small{height:230px}.tablewrap{overflow:auto;margin-top:12px}table{border-collapse:collapse;width:100%;font-size:12px}th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right}th:first-child,td:first-child{text-align:left}th{color:#9db3d7;font-weight:600}td{font-variant-numeric:tabular-nums}.note{color:var(--muted);font-size:12px;line-height:1.45;margin-top:10px}.optbox{border:1px solid #2e577e;background:#0d2139;border-radius:13px;padding:11px;margin-top:12px}.optbox strong{color:#82c7ff}.pill{display:inline-block;border-radius:999px;padding:3px 8px;background:#1b2b48;color:#bcd0ef;font-size:11px;margin-left:5px}footer{color:#637795;font-size:11px;padding:10px 24px 24px}@media(max-width:1100px){main{grid-template-columns:1fr}.charts{grid-template-columns:1fr}.cards{grid-template-columns:repeat(2,1fr)}}@media(max-width:600px){.cards{grid-template-columns:1fr}header{display:block}}
+</style>
+</head>
+<body>
+<header>
+<div><h1>16-QAM RF Link Optimizer</h1><p>Interactive end-to-end analysis of the 2.4 GHz receiver design: thermal-noise link budget, cascade noise figure, BER, EVM, RRC bandwidth, constellation quality, and minimum-power optimization.</p></div>
+<div id="statusBadge" class="badge">computing…</div>
+</header>
+<main>
+<aside class="panel">
+<h2>System parameters</h2>
+<div class="control"><label>Transmit power <output id="txPowerOut"></output></label><input id="txPower" type="range" min="-10" max="20" step="0.1" value="0"></div>
+<div class="control"><label>Path loss <output id="pathLossOut"></output></label><input id="pathLoss" type="range" min="60" max="110" step="0.1" value="90"></div>
+<div class="control"><label>Total antenna gain <output id="antennaGainOut"></output></label><input id="antennaGain" type="range" min="0" max="24" step="0.1" value="0"></div>
+<div class="control"><label>Maximum antenna gain for optimizer <output id="maxAntennaOut"></output></label><input id="maxAntenna" type="range" min="0" max="30" step="0.5" value="12"></div>
+<div class="control"><label>Data rate <output id="dataRateOut"></output></label><input id="dataRate" type="range" min="10" max="200" step="1" value="100"></div>
+<div class="control"><label>Temperature <output id="tempOut"></output></label><input id="temp" type="range" min="250" max="330" step="1" value="290"></div>
+<div class="control"><label>Target BER exponent <output id="berTargetOut"></output></label><input id="berTarget" type="range" min="3" max="8" step="1" value="5"></div>
+<div class="control"><label>RRC roll-off α <output id="alphaOut"></output></label><input id="alpha" type="range" min="0.01" max="1" step="0.01" value="0.35"></div>
+
+<h2 style="margin-top:18px">Receiver configuration</h2>
+<div class="control"><label>Input attenuator loss <output id="attLossOut"></output></label><input id="attLoss" type="range" min="0" max="4" step="0.1" value="2"></div>
+<div class="control"><label>Each bandpass filter loss <output id="filterLossOut"></output></label><input id="filterLoss" type="range" min="0.5" max="4" step="0.1" value="2"></div>
+<div class="control"><label>LNA</label><select id="lna"></select></div>
+<div class="control"><label>Mixer</label><select id="mixer"></select></div>
+<div class="control"><label>PGA/VGA</label><select id="pga"></select></div>
+
+<h2 style="margin-top:18px">Impairments</h2>
+<div class="control"><label>I/Q amplitude mismatch <output id="ampMisOut"></output></label><input id="ampMis" type="range" min="0" max="1.5" step="0.01" value="0.5"></div>
+<div class="control"><label>I/Q phase mismatch <output id="phaseMisOut"></output></label><input id="phaseMis" type="range" min="0" max="2" step="0.01" value="0.3"></div>
+<div class="control"><label>Residual LO phase jitter <output id="jitterOut"></output></label><input id="jitter" type="range" min="0" max="12" step="0.1" value="0"></div>
+<div class="buttonrow"><button class="primary" id="optimize">Auto-optimize</button><button class="secondary" id="reset">Reset defaults</button></div>
+<div id="optimizerResult" class="optbox">Optimizer objective: minimum transmit power while meeting the target BER. It scans component presets, allocates antenna gain up to the configured maximum, then computes the required transmit power.</div>
+</aside>
+
+<section>
+<div class="cards">
+<div class="card"><div class="label">Output Eb/N0</div><div class="value" id="ebn0Out">—</div><div class="sub" id="ebn0Sub">required —</div></div>
+<div class="card"><div class="label">Predicted BER</div><div class="value" id="berOut">—</div><div class="sub">exact Gray 16-QAM</div></div>
+<div class="card"><div class="label">Cascade NF / gain</div><div class="value" id="nfOut">—</div><div class="sub" id="gainOut">—</div></div>
+<div class="card"><div class="label">Power margin</div><div class="value" id="marginOut">—</div><div class="sub" id="rxPowerOut">—</div></div>
+</div>
+<div class="charts">
+<div class="chartbox"><h3>Constellation at PGA-output equivalent SNR</h3><canvas id="constellation"></canvas></div>
+<div class="chartbox"><h3>Theoretical BER curve</h3><canvas id="berplot"></canvas></div>
+<div class="chartbox"><h3>Ideal RRC spectrum shape</h3><canvas id="spectrum" class="small"></canvas></div>
+<div class="chartbox"><h3>Link budget waterfall</h3><canvas id="budget" class="small"></canvas></div>
+</div>
+<div class="tablewrap panel" style="margin-top:12px;padding:8px 12px"><table id="stageTable"><thead><tr><th>Stage</th><th>Gain/loss dB</th><th>NF dB</th><th>Cum. gain dB</th><th>Cum. NF dB</th><th>IIP3 dBm</th></tr></thead><tbody></tbody></table></div>
+<div class="panel note"><strong>Engineering note:</strong> amplifier gain scales signal and noise together; it does not by itself improve input SNR. The physically meaningful link closure terms are received power, data rate, temperature, antenna/path loss, coding gain, and cascade noise figure. The default configuration reproduces the report: 0 dBm transmit power, 90 dB path loss, no antenna gain, 100 Mb/s, 25 MBd, and the TQP3M9037/ADL5350/ADL5240 receiver.</div>
+</section>
+</main>
+<footer>Complex-baseband equivalent analysis. Constellation noise is Monte-Carlo; BER and cascade NF are analytical. Vendor preset values are data-sheet nominal values near 2.4 GHz. <a style="color:#82c7ff" href="https://github.com/Tnzr/rf-qam-design">GitHub educational repository</a></footer>
+<script>
+const $=id=>document.getElementById(id);
+const lin=db=>Math.pow(10,db/10), db=x=>10*Math.log10(x);
+const K=1.380649e-23, KBIT=4;
+function qfunc(x){return 0.5*erfc(x/Math.sqrt(2))}
+function erfc(x){ // accurate enough numerical erfc using Abramowitz-Stegun 7.1.26
+ const s=x<0?-1:1;x=Math.abs(x);const t=1/(1+0.3275911*x);
+ const y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-x*x);
+ return s>0?1-y:1+y;
+}
+function ber16(g){const x=Math.sqrt(.8*g);return .75*qfunc(x)+.5*qfunc(3*x)-.25*qfunc(5*x)}
+function solveEbn0(target){let lo=1e-6,hi=200;for(let i=0;i<100;i++){const mid=(lo+hi)/2;if(ber16(mid)>target)lo=mid;else hi=mid}return (lo+hi)/2}
+const parts={
+lna:[
+{name:'Qorvo TQP3M9037',g:19.4,nf:.62,iip3:11.3,note:'default report choice'},
+{name:'Analog Devices ADL5523',g:17.0,nf:1.0,iip3:17.0,note:'higher linearity'},
+{name:'Mini-Circuits ZRL-2400LN+',g:26.78,nf:1.03,iip3:13.59,note:'high gain connectorized'}],
+mixer:[
+{name:'Analog Devices ADL5350',g:-6.8,nf:6.5,iip3:25,note:'default report choice'},
+{name:'Analog Devices LTC5542',g:8.0,nf:9.9,iip3:26.8,note:'active high-linearity'},],
+pga:[
+{name:'Analog Devices ADL5240',g:19.7,nf:2.9,iip3:21.3,note:'default report choice'},
+{name:'Reduced-gain ADL5240 setting',g:10,nf:2.9,iip3:31.0,note:'attenuated VGA state'}]};
+function fillParts(){for(const key of ['lna','mixer','pga']){$(key).innerHTML=parts[key].map((p,i)=>`<option value="${i}">${p.name} — G ${p.g} dB, NF ${p.nf} dB</option>`).join('')}}
+function val(id){return parseFloat($(id).value)}
+function fmt(x,d=2){return Number.isFinite(x)?x.toFixed(d):'—'}
+function fmtBer(x){if(!Number.isFinite(x)||x<=0)return '0';if(x>=.1)return x.toFixed(3);return x.toExponential(2)}
+function params(){return{
+ tx:val('txPower'),path:val('pathLoss'),ant:val('antennaGain'),maxAnt:val('maxAntenna'),rate:val('dataRate')*1e6,temp:val('temp'),target:Math.pow(10,-val('berTarget')),alpha:val('alpha'),att:val('attLoss'),fl:val('filterLoss'),ampMis:val('ampMis'),phaseMis:val('phaseMis'),jitter:val('jitter'),
+ lna:parts.lna[+$('lna').value],mixer:parts.mixer[+$('mixer').value],pga:parts.pga[+$('pga').value]}}
+function cascade(p){
+ const stages=[
+ {name:'Input attenuator',g:-p.att,nf:p.att,iip3:Infinity},
+ {name:p.lna.name,g:p.lna.g,nf:p.lna.nf,iip3:p.lna.iip3},
+ {name:'RF bandpass filter',g:-p.fl,nf:p.fl,iip3:Infinity},
+ {name:p.mixer.name,g:p.mixer.g,nf:p.mixer.nf,iip3:p.mixer.iip3},
+ {name:'IF bandpass filter',g:-p.fl,nf:p.fl,iip3:Infinity},
+ {name:p.pga.name,g:p.pga.g,nf:p.pga.nf,iip3:p.pga.iip3}];
+ let F=lin(stages[0].nf),G=lin(stages[0].g),rows=[{...stages[0],cg:db(G),cf:db(F)}];
+ for(let i=1;i<stages.length;i++){const s=stages[i];F+=(lin(s.nf)-1)/G;G*=lin(s.g);rows.push({...s,cg:db(G),cf:db(F)})}
+ return{rows,gain:db(G),nf:db(F)}}
+function analyze(p){
+ const reqEbLin=solveEbn0(p.target),reqEb=db(reqEbLin);
+ const c=cascade(p),prx=p.tx+p.ant-p.path;
+ const noiseBitDbm=10*Math.log10(K*p.temp*p.rate/1e-3);
+ const ebn0in=prx-noiseBitDbm,ebn0out=ebn0in-c.nf;
+ const ber=ber16(lin(ebn0out));const esn0=ebn0out+10*Math.log10(KBIT);
+ const reqPrx=noiseBitDbm+reqEb+c.nf,margin=prx-reqPrx;
+ const bw=(1+p.alpha)*(p.rate/KBIT)/1e6;
+ return{reqEb,reqEs:reqEb+10*Math.log10(KBIT),c,prx,noiseBitDbm,ebn0in,ebn0out,ber,esn0,reqPrx,margin,bw,evm:100/Math.sqrt(KBIT*lin(ebn0out))}}
+function outputs(p,a){
+ const pairs=[['txPower','dBm',1],['pathLoss','dB',1],['antennaGain','dB',1],['maxAntenna','dB',1],['temp','K',0],['alpha','',2],['attLoss','dB',1],['filterLoss','dB',1],['ampMis','dB',2],['phaseMis','°',2],['jitter','° rms',1]];
+ for(const [id,u,d] of pairs)$(id+'Out').textContent=fmt(val(id),d)+' '+u;
+ $('dataRateOut').textContent=fmt(p.rate/1e6,0)+' Mb/s';$('berTargetOut').textContent='10⁻'+val('berTarget');
+ $('ebn0Out').textContent=fmt(a.ebn0out,2)+' dB';$('ebn0Sub').textContent=`required ${fmt(a.reqEb,2)} dB · input ${fmt(a.ebn0in,2)} dB`;
+ $('berOut').textContent=fmtBer(a.ber);$('nfOut').textContent=fmt(a.c.nf,2)+' dB';$('gainOut').textContent=`cascade gain ${fmt(a.c.gain,1)} dB`;
+ $('marginOut').textContent=fmt(a.margin,2)+' dB';$('rxPowerOut').textContent=`Prx ${fmt(a.prx,1)} dBm · required ${fmt(a.reqPrx,1)} dBm`;
+ const ok=a.margin>=0;$('statusBadge').className='badge '+(ok?'good':'bad');$('statusBadge').textContent=ok?'link closes':'link does not close';
+ $('ebn0Out').className='value '+(a.ebn0out>=a.reqEb?'goodv':'badv');$('marginOut').className='value '+(ok?'goodv':'badv');$('berOut').className='value '+(a.ber<=p.target?'goodv':'badv')}
+function drawAxes(ctx,w,h,pad=34){ctx.clearRect(0,0,w,h);ctx.fillStyle='#0b1426';ctx.fillRect(0,0,w,h);ctx.strokeStyle='#2b3d5d';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(pad,8);ctx.lineTo(pad,h-pad);ctx.lineTo(w-8,h-pad);ctx.stroke();ctx.fillStyle='#8fa2c3';ctx.font='11px system-ui'}
+function setupCanvas(id){const c=$(id),r=c.getBoundingClientRect(),d=window.devicePixelRatio||1;c.width=r.width*d;c.height=r.height*d;const ctx=c.getContext('2d');ctx.setTransform(d,0,0,d,0,0);return[ctx,r.width,r.height]}
+function plotConstellation(p,a){
+ const[ctx,w,h]=setupCanvas('constellation');drawAxes(ctx,w,h);const cx=w/2,cy=h/2,scale=Math.min(w,h)*.32;
+ ctx.strokeStyle='#30435f';ctx.beginPath();ctx.moveTo(0,cy);ctx.lineTo(w,cy);ctx.moveTo(cx,0);ctx.lineTo(cx,h);ctx.stroke();
+ const levels=[-3,-1,1,3].map(x=>x/Math.sqrt(10));const esn0lin=KBIT*lin(a.ebn0out),sigma=Math.sqrt(1/(2*esn0lin));
+ const ratio=Math.pow(10,p.ampMis/20),gi=Math.sqrt(ratio),gq=1/Math.sqrt(ratio),dm=p.phaseMis*Math.PI/180,jit=p.jitter*Math.PI/180;
+ for(const i0 of levels)for(const q0 of levels){
+   let ii=i0*gi,qq=q0*gq;const pi=ii+qq*Math.sin(dm),pq=qq*Math.cos(dm);
+   ctx.fillStyle='#e8f2ff';ctx.beginPath();ctx.arc(cx+i0*scale,cy-q0*scale,2.5,0,7);ctx.fill();
+   for(let n=0;n<42;n++){const ph=(Math.random()+Math.random()+Math.random()-1.5)*jit*1.4;const rr=pi+ (randn()*sigma),qqq=pq+(randn()*sigma);const x=rr*Math.cos(ph)-qqq*Math.sin(ph),y=rr*Math.sin(ph)+qqq*Math.cos(ph);ctx.fillStyle='rgba(82,167,255,.48)';ctx.fillRect(cx+x*scale-1.2,cy-y*scale-1.2,2.4,2.4)}
+ }
+ ctx.fillStyle='#cfe0f8';ctx.fillText(`EVM≈${fmt(a.evm,1)}% · Es/N0 ${fmt(a.esn0,2)} dB`,38,22);
+}
+function randn(){let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+function plotBer(p,a){
+ const[ctx,w,h]=setupCanvas('berplot');drawAxes(ctx,w,h);const xmin=0,xmax=20,ymin=-8,ymax=0;
+ const X=x=>34+(x-xmin)/(xmax-xmin)*(w-46),Y=e=>8+(ymax-Math.log10(e)/(ymax-ymin))*(h-42); // log exponent map
+ function yexp(ex){return 8+(ymax-ex)/(ymax-ymin)*(h-42)}
+ ctx.strokeStyle='#223653';for(let e=ymin;e<=ymax;e++){const y=yexp(e);ctx.beginPath();ctx.moveTo(34,y);ctx.lineTo(w-8,y);ctx.stroke();ctx.fillStyle='#738baa';ctx.fillText('1e'+e,5,y+3)}
+ for(let x=0;x<=20;x+=5){ctx.fillStyle='#738baa';ctx.fillText(x+' dB',Math.min(X(x)-10,w-42),h-14)}
+ ctx.strokeStyle='#5aa7ff';ctx.lineWidth=2;ctx.beginPath();for(let i=0;i<=240;i++){const xd=xmin+i*(xmax-xmin)/240,b=ber16(lin(xd)),y=yexp(Math.max(ymin,Math.log10(b)));i?ctx.lineTo(X(xd),y):ctx.moveTo(X(xd),y)}ctx.stroke();
+ const yT=yexp(Math.log10(p.target));ctx.strokeStyle='#f0b94f';ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(34,yT);ctx.lineTo(w-8,yT);ctx.stroke();ctx.setLineDash([]);
+ const bx=X(Math.max(xmin,Math.min(xmax,a.ebn0out))),by=yexp(Math.max(ymin,Math.log10(Math.max(1e-8,a.ber))));ctx.fillStyle=a.ber<=p.target?'#35c48d':'#ff6473';ctx.beginPath();ctx.arc(bx,by,5,0,7);ctx.fill();ctx.fillStyle='#dce9ff';ctx.fillText(`operating ${fmt(a.ebn0out,1)} dB`,Math.min(bx+8,w-125),by-8);
+}
+function rrcH(f,rs,a){const x=Math.abs(f),f1=(1-a)*rs/2,f2=(1+a)*rs/2;if(x<=f1)return 1;if(x>=f2)return 0;return Math.sqrt(.5*(1+Math.cos(Math.PI/a*(x/f1? (x-f1)/(rs/2):0))))}
+function rrcResponse(f,rs,a){const x=Math.abs(f),edge1=(1-a)*rs/2,edge2=(1+a)*rs/2;if(x<=edge1)return 1;if(x>=edge2)return 0;const frac=(x-edge1)/(edge2-edge1);return Math.sqrt(.5*(1+Math.cos(Math.PI*frac)))}
+function plotSpectrum(p,a){
+ const[ctx,w,h]=setupCanvas('spectrum');drawAxes(ctx,w,h,28);const rs=p.rate/KBIT,fmax=rs*1.25,X=f=>30+(f+fmax)/(2*fmax)*(w-42),Y=v=>10+(1-v)*(h-42);
+ ctx.strokeStyle='#223653';for(const v of[1,.5,.1,.01]){ctx.beginPath();ctx.moveTo(30,Y(v));ctx.lineTo(w-8,Y(v));ctx.stroke();ctx.fillStyle='#738baa';ctx.fillText((20*Math.log10(v)).toFixed(0)+' dB',3,Y(v)+3)}
+ ctx.strokeStyle='#52d2ff';ctx.lineWidth=2;ctx.beginPath();for(let i=0;i<=300;i++){const f=-fmax+2*fmax*i/300,v=rrcResponse(f,rs,p.alpha),y=Y(Math.max(.006,v));i?ctx.lineTo(X(f),y):ctx.moveTo(X(f),y)}ctx.stroke();
+ const be=(1+p.alpha)*rs/2;ctx.strokeStyle='#f0b94f';ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(X(-be),10);ctx.lineTo(X(-be),h-28);ctx.moveTo(X(be),10);ctx.lineTo(X(be),h-28);ctx.stroke();ctx.setLineDash([]);
+ ctx.fillStyle='#dce9ff';ctx.fillText(`BW ${fmt(a.bw,2)} MHz · Rs ${fmt(rs/1e6,2)} MBd`,34,22);ctx.fillText('baseband frequency',w/2-45,h-8)
+}
+function plotBudget(p,a){
+ const[ctx,w,h]=setupCanvas('budget');drawAxes(ctx,w,h,30);const vals=[{n:'Tx',v:p.tx},{n:'After path',v:p.tx-p.path},{n:'After antenna',v:a.prx},{n:'Required',v:a.reqPrx}];const min=Math.min(...vals.map(x=>x.v),-100)-5,max=Math.max(...vals.map(x=>x.v),0)+5;
+ const bw=(w-55)/vals.length,Y=v=>12+(max-v)/(max-min)*(h-48);
+ vals.forEach((d,i)=>{const x=34+i*bw+8,y=Y(d.v),col=d.n==='Required'?'#f0b94f':(d.n==='Rx'?(a.margin>=0?'#35c48d':'#ff6473'):'#5aa7ff');ctx.fillStyle=col;ctx.fillRect(x,y,bw-16,h-30-y);ctx.fillStyle='#dce9ff';ctx.textAlign='center';ctx.fillText(d.n,x+(bw-16)/2,h-12);ctx.fillText(fmt(d.v,1),x+(bw-16)/2,y-5);ctx.textAlign='left'})
+ ctx.fillStyle='#8fa2c3';ctx.fillText('dBm',5,20);
+}
+function table(a){document.querySelector('#stageTable tbody').innerHTML=a.c.rows.map(r=>`<tr><td>${r.name}</td><td>${fmt(r.g,1)}</td><td>${fmt(r.nf,2)}</td><td>${fmt(r.cg,1)}</td><td>${fmt(r.cf,2)}</td><td>${Number.isFinite(r.iip3)?fmt(r.iip3,1):'—'}</td></tr>`).join('')}
+function update(){const p=params(),a=analyze(p);outputs(p,a);plotConstellation(p,a);plotBer(p,a);plotSpectrum(p,a);plotBudget(p,a);table(a);window._last={p,a}}
+function optimize(){
+ const p=params();const target=p.target,temp=p.temp,rate=p.rate,att=p.att,fl=p.fl;let best=null;
+ for(let li=0;li<parts.lna.length;li++)for(let mi=0;mi<parts.mixer.length;mi++)for(let pi=0;pi<parts.pga.length;pi++){
+   const pp={...p,lna:parts.lna[li],mixer:parts.mixer[mi],pga:parts.pga[pi]};const c=cascade(pp),reqEb=db(solveEbn0(target)),noiseBitDbm=10*Math.log10(K*temp*rate/1e-3),reqPrx=noiseBitDbm+reqEb+c.nf;
+   const neededLink=reqPrx+p.path-p.tx; // total antenna gain needed at current tx
+   const antUse=Math.max(0,Math.min(p.maxAnt,neededLink));
+   const reqTx=reqPrx+p.path-antUse;
+   const score=reqTx + c.nf*.03; // tiny tie-break toward lower NF
+   if(!best||score<best.score)best={li,mi,pi,c,reqPrx,antUse,reqTx,score,reqEb};
+ }
+ $('lna').value=best.li;$('mixer').value=best.mi;$('pga').value=best.pi;$('antennaGain').value=Math.min(p.maxAnt,Math.max(0,best.antUse));$('txPower').value=Math.max(-10,Math.min(20,best.reqTx));
+ update();const after=window._last.a;const feasible=best.reqTx<=20;
+ $('optimizerResult').innerHTML=`<strong>Recommended:</strong> ${parts.lna[best.li].name}, ${parts.mixer[best.mi].name}, ${parts.pga[best.pi].name}.<br>Use <strong>${fmt(best.antUse,1)} dB</strong> antenna gain and <strong>${fmt(best.reqTx,1)} dBm</strong> transmit power at ${fmt(p.path,1)} dB path loss.<br><span class="pill">cascade NF ${fmt(best.c.nf,2)} dB</span><span class="pill">required Prx ${fmt(best.reqPrx,1)} dBm</span><span class="pill">${after.margin>=0?'target achieved':'clamped at control limit'}</span>${feasible?'':'<br><strong>Not feasible within ±20 dBm control range;</strong> reduce path loss, data rate, or target BER, or add coding gain.'}`;
+}
+function reset(){const defs={txPower:0,pathLoss:90,antennaGain:0,maxAntenna:12,dataRate:100,temp:290,berTarget:5,alpha:.35,attLoss:2,filterLoss:2,ampMis:.5,phaseMis:.3,jitter:0};for(const[k,v]of Object.entries(defs))$(k).value=v;$('lna').value=0;$('mixer').value=0;$('pga').value=0;$('optimizerResult').textContent='Optimizer objective: minimum transmit power while meeting the target BER. It scans component presets, allocates antenna gain up to the configured maximum, then computes the required transmit power.';update()}
+fillParts();for(const el of document.querySelectorAll('input,select'))el.addEventListener('input',update);$('optimize').addEventListener('click',optimize);$('reset').addEventListener('click',reset);window.addEventListener('resize',update);update();if(new URLSearchParams(location.search).get('optimized')==='1')optimize();
+</script>
+</body>
+</html>

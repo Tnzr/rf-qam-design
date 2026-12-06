@@ -1,0 +1,9 @@
+demo/build/
+*.aux
+*.log
+*.out
+*.toc
+__pycache__/
+.ipynb_checkpoints/
+
+*.zip

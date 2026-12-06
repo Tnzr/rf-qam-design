@@ -1,0 +1,609 @@
+\documentclass[11pt]{article}
+\usepackage[margin=0.82in]{geometry}
+\usepackage{amsmath,amssymb,bm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{listings}
+\graphicspath{{../figures/}{../assets/}}
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+\captionsetup{font=small,labelfont=bf}
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{AI-Based End-to-End RF System Design}
+\rhead{16-QAM at 2.4 GHz}
+\cfoot{\thepage}
+\hypersetup{colorlinks=true,linkcolor=blue,urlcolor=blue}
+
+\title{\textbf{AI-Based End-to-End RF System Design}\\[2mm]
+\large 100 Mb/s 16-QAM Link at 2400 MHz}
+\author{Bryan Garcia Rodriguez\\AI-assisted design documentation}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This report documents an end-to-end 16-QAM communication system: quadrature modulation, root-raised-cosine pulse shaping, a 90 dB path-loss block, a commercial off-the-shelf receiver cascade, and transmitter/receiver impairment analysis. The theoretical Gray-mapped 16-QAM result requires \(E_b/N_0=13.43\) dB for BER \(10^{-5}\), equivalent to \(E_s/N_0=19.46\) dB. A key engineering finding is that the fixed assumptions of \(-90\) dBm received power and 100 Mb/s throughput do not close an uncoded thermal-noise link at that requirement, even before receiver noise-figure degradation. Both the rubric-requested target-SNR constellation evidence and the physically consistent thermal-noise calculation are therefore shown explicitly.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+\section{Section A --- 16-QAM Modulator}
+
+\subsection{A.1 Quadrature modulator and demodulator block diagrams}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{a1_mod_demod_blocks.png}
+\caption{Annotated quadrature modulator and coherent demodulator. Four serial bits are mapped to one complex 16-QAM symbol. The I and Q rails are independently Gray 4-PAM modulated, pulse shaped, multiplied by orthogonal carriers, and summed.}
+\end{figure}
+
+\subsection{A.2 Expression for the 16-QAM modulated signal}
+
+For square 16-QAM, each symbol carries \(k=\log_2 16=4\) bits. Two bits select the in-phase 4-PAM amplitude and two bits select the quadrature 4-PAM amplitude:
+\[
+I[n],Q[n]\in\left\{-3d,-d,+d,+3d\right\}.
+\]
+With Gray coding, adjacent horizontal or vertical constellation points differ in only one bit. In the simulation the constellation is normalized to unit average complex symbol energy by dividing by \(\sqrt{10}\,d\); for convenience \(d=1/\sqrt{10}\) in normalized units.
+
+The passband quadrature-modulated waveform is
+\[
+\begin{aligned}
+s(t)&=\sum_n I[n]p(t-nT_s)\cos(2\pi f_ct)
+     -\sum_n Q[n]p(t-nT_s)\sin(2\pi f_ct)\\
+    &=\Re\left\{\left[\sum_n (I[n]+jQ[n])p(t-nT_s)\right]e^{j2\pi f_ct}\right\},
+\end{aligned}
+\]
+where \(p(t)\) is the root-raised-cosine pulse, \(T_s\) is the symbol period, and \(f_c=2400\) MHz. Equivalently,
+\[
+s(t)=A(t)\cos\left(2\pi f_ct+\phi(t)\right),
+\]
+with
+\[
+A(t)=\sqrt{I^2(t)+Q^2(t)},\qquad
+\phi(t)=\tan^{-1}\left(\frac{Q(t)}{I(t)}\right).
+\]
+
+The binary input waveform uses \(+1\) V for bit 1 and \(-1\) V for bit 0. These binary bit amplitudes are not the final 16-QAM rail amplitudes: the serial-to-parallel mapper groups four binary digits and Gray-maps them to the four-level I and Q amplitudes.
+
+\subsection{A.3 Theoretical bit-error expression}
+
+For Gray-mapped square 16-QAM in additive white Gaussian noise, the exact bit-error expression obtained by averaging the error probabilities of the two bit classes in each 4-PAM rail is
+\[
+\boxed{
+P_b=\frac{3}{4}Q(x)+\frac{1}{2}Q(3x)-\frac{1}{4}Q(5x),
+\qquad
+x=\sqrt{\frac{4E_b}{5N_0}}
+}
+\]
+where
+\[
+Q(x)=\frac{1}{\sqrt{2\pi}}\int_x^\infty e^{-u^2/2}\,du
+=\frac12\operatorname{erfc}\left(\frac{x}{\sqrt2}\right).
+\]
+The first term dominates at high \(E_b/N_0\), giving the commonly used approximation
+\[
+P_b\approx \frac34Q\left(\sqrt{\frac45\frac{E_b}{N_0}}\right).
+\]
+
+\subsection{A.4 BER versus \(E_b/N_0\)}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.78\textwidth]{a4_ber_theory.png}
+\caption{Theoretical Gray-mapped 16-QAM BER as a function of \(E_b/N_0\).}
+\end{figure}
+
+\subsection{A.5 Required \(E_b/N_0\) and equivalent SNR}
+
+Numerically solving the expression in A.3 at \(P_b=10^{-5}\) gives
+\[
+\boxed{\left(\frac{E_b}{N_0}\right)_{\rm req}=22.052\quad\text{linear}=13.43\ {\rm dB}.}
+\]
+
+Because each 16-QAM symbol carries four bits,
+\[
+\frac{E_s}{N_0}=4\frac{E_b}{N_0},
+\]
+so
+\[
+\boxed{\left(\frac{E_s}{N_0}\right)_{\rm req}=19.46\ {\rm dB}.}
+\]
+This is the symbol-rate SNR used for the receiver comparison in Section C. If SNR is instead defined inside the RRC occupied bandwidth \(B=(1+\alpha)R_s\), then
+\[
+{\rm SNR}_{B}=\frac{E_b}{N_0}\frac{R_b}{B}
+=\frac{E_b}{N_0}\frac{4}{1+\alpha},
+\]
+which for \(\alpha=0.35\) is
+\[
+\boxed{{\rm SNR}_{33.75{\rm\,MHz}}=18.15\ {\rm dB}.}
+\]
+The two numerical values are bandwidth-normalization conventions, not different physical requirements.
+
+\subsection{A.6 100 Mb/s generation, carrier, symbol rate, and data rate}
+
+The system uses a random binary waveform at
+\[
+R_b=100\ {\rm Mb/s}.
+\]
+For 16-QAM,
+\[
+R_s=\frac{R_b}{4}=\boxed{25\ {\rm MBd}},\qquad T_s=40\ {\rm ns}.
+\]
+Thus the symbol rate is \(\boxed{25\ {\rm MBd}}\) and the information data rate remains \(\boxed{100\ {\rm Mb/s}}\). The modulated carrier frequency is
+\[
+f_c=\boxed{2400\ {\rm MHz}}.
+\]
+The transmit pulse is root raised cosine with roll-off factor \(\alpha=0.35\). A ten-symbol FIR span and sixteen samples per symbol were used in the simulation.
+
+\subsection{A.7 RRC spectra and bandwidth versus roll-off}
+
+For a root-raised-cosine pulse, the theoretical single-sided baseband edge is \((1+\alpha)R_s/2\). After quadrature modulation to RF, the total occupied bandwidth is
+\[
+B=(1+\alpha)R_s.
+\]
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.93\textwidth]{a7_rolloff_spectra.png}
+\caption{Spectra of the 2.4 GHz 16-QAM waveform for four roll-off factors. The shaded interval is the theoretical 33.75 MHz channel for \(\alpha=0.35\).}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{cccc}
+\toprule
+Roll-off \(\alpha\) & Bandwidth \(B=(1+\alpha)R_s\) & Spectral efficiency \(R_b/B\) & Observation\\
+\midrule
+0.01 & 25.25 MHz & 3.960 b/s/Hz & narrowest, hardest timing/filtering\\
+0.35 & 33.75 MHz & 2.963 b/s/Hz & selected design compromise\\
+0.50 & 37.50 MHz & 2.667 b/s/Hz & wider, easier filtering\\
+1.00 & 50.00 MHz & 2.000 b/s/Hz & widest, slowest spectral roll-off in time\\
+\bottomrule
+\end{tabular}
+\caption{Computed bandwidth for each roll-off factor.}
+\end{table}
+
+Conclusion: increasing \(\alpha\) widens the occupied RF bandwidth almost linearly. Smaller \(\alpha\) is more spectrally efficient but requires a sharper filter impulse response, gives larger time-domain ringing, and is more sensitive to timing error and implementation loss. The \(\alpha=0.35\) value is a practical compromise.
+
+\subsection{A.8 Filtering and normalization to 0 dBm}
+
+The modulated signal was normalized so that the integrated modulated channel power is 0 dBm. This average-power convention is the one needed for link-budget and BER calculations. The RRC waveform has a peak-to-average power ratio greater than one, so a strict peak-envelope-power constraint would require additional backoff; the average-power definition is stated explicitly to avoid ambiguity.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.86\textwidth]{a8_tx_0dbm.png}
+\caption{Filtered 16-QAM spectrum normalized to 0 dBm channel power, displayed over a 100 MHz span centered at 2400 MHz.}
+\end{figure}
+
+Filter specification used in the design:
+\begin{itemize}[leftmargin=1.2em]
+\item Transmit pulse shaping: root raised cosine, \(\alpha=0.35\), 10-symbol span, 16 samples/symbol.
+\item Complex-baseband bandwidth edge: \(\pm16.875\) MHz.
+\item RF channel limits after upconversion: \(2400\pm16.875\) MHz, or 2383.125--2416.875 MHz.
+\item Recommended RF channel-selection/image-control filter: insertion loss no more than 2 dB over the 33.75 MHz channel, at least 40 dB rejection beyond \(f_c\pm25\) MHz, and additional rejection at DAC images and LO harmonics as required by the implementation.
+\item Matched receiver filtering: identical RRC response, sampled at the correct symbol instant.
+\end{itemize}
+
+\section{Section B --- Path Loss}
+
+\subsection{B.1 Equivalent 90 dB path loss}
+
+A frequency-independent 90 dB attenuation block was inserted after the transmitter. If the input channel power is 0 dBm, the received channel power is
+\[
+P_r=0\ {\rm dBm}-90\ {\rm dB}=\boxed{-90\ {\rm dBm}}.
+\]
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.88\textwidth]{b1_pathloss.png}
+\caption{Power spectrum before and after the 90 dB path-loss block. The shape and occupied bandwidth are unchanged; the spectrum shifts down by 90 dB.}
+\end{figure}
+
+For context, if the 90 dB loss were interpreted as free-space path loss at 2.4 GHz with isotropic antennas,
+\[
+L_{\rm FS}=92.45+20\log_{10}(d_{\rm km})+20\log_{10}(f_{\rm GHz})\quad{\rm dB},
+\]
+so \(L_{\rm FS}=90\) dB corresponds to approximately
+\[
+d\approx0.314\ {\rm km}.
+\]
+This distance is only an interpretation; the required simulation block is the specified 90 dB attenuation.
+
+\section{Section C --- Receiver}
+
+\subsection{C.1 Commercial component selection and noise-figure calculation}
+
+Table~\ref{tab:components} lists the commercial off-the-shelf receiver components. The attenuator and bandpass filters are modeled as passive 2 dB loss elements. At room temperature, a passive loss \(L\) has noise factor approximately equal to \(L\), so a 2 dB loss has approximately a 2 dB noise figure.
+
+\begin{table}[H]
+\centering
+\scriptsize
+\begin{tabular}{p{0.13\linewidth}p{0.24\linewidth}p{0.16\linewidth}p{0.11\linewidth}p{0.27\linewidth}}
+\toprule
+Function & Selected component & Gain/loss & NF & Linearity\\
+\midrule
+LNA & Qorvo TQP3M9037 & \(+19.4\) dB at 2.4 GHz & 0.62 dB & OIP3 \(+30.7\) dBm; derived IIP3 \(\approx+11.3\) dBm\\
+Mixer & Analog Devices ADL5350 & \(-6.8\) dB conversion loss & 6.5 dB & IIP3 \(+25\) dBm; input P1dB \(+19\) dBm\\
+PGA/VGA & Analog Devices ADL5240 & up to \(+19.7\) dB & 2.9 dB & OIP3 \(+41\) dBm; derived IIP3 \(\approx+21.3\) dBm\\
+VCO/LO & Microwave Office element & --- & phase noise in D.3 & ---\\
+RF/IF filters & ideal/MWO elements & \(-2\) dB each & 2 dB each & passive\\
+\bottomrule
+\end{tabular}
+\caption{Commercial receiver component selection; data-sheet links are given in the references.}
+\label{tab:components}
+\end{table}
+
+The cascade noise figure is calculated with the Friis equation,
+\[
+F_{\rm total}=F_1+\frac{F_2-1}{G_1}
++\frac{F_3-1}{G_1G_2}+\cdots
+\]
+where gains and noise factors are linear, not dB.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lrrrr}
+\toprule
+Stage & Gain/loss (dB) & NF (dB) & Cumulative gain (dB) & Cumulative NF (dB)\\
+\midrule
+Input attenuator & \(-2.0\) & 2.00 & \(-2.00\) & 2.00\\
+TQP3M9037 LNA & \(+19.4\) & 0.62 & 17.40 & 2.62\\
+RF bandpass filter & \(-2.0\) & 2.00 & 15.40 & 2.65\\
+ADL5350 mixer & \(-6.8\) & 6.50 & 8.60 & 2.88\\
+IF bandpass filter & \(-2.0\) & 2.00 & 6.60 & 3.05\\
+ADL5240 PGA & \(+19.7\) & 2.90 & 26.30 & 3.48\\
+\bottomrule
+\end{tabular}
+\caption{Friis cascade calculation.}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.86\textwidth]{c1_nf_cascade.png}
+\caption{Cascade noise figure and gain accumulation.}
+\end{figure}
+
+The resulting receiver-chain values are
+\[
+\boxed{G_{\rm cascade}=26.3\ {\rm dB}},\qquad
+\boxed{NF_{\rm cascade}=3.48\ {\rm dB}}.
+\]
+In a rubric-normalized noise model where the input signal-to-noise ratio is specified independently, the input symbol SNR must be at least
+\[
+19.46+3.48=\boxed{22.93\ {\rm dB}}
+\]
+for the cascade output to meet the A.5 target. This conditional cascade result is separate from the thermal-noise feasibility calculation below.
+Using the full PGA gain, the mean signal power at the PGA output is approximately
+\[
+P_{\rm out}\approx-90+26.3=-63.7\ {\rm dBm}.
+\]
+The gain itself does not improve SNR; it only scales the desired signal and input/receiver noise together. The very small received signal is far below the compression and third-order-intercept operating points of all selected active devices, so thermal noise rather than compression is the limiting impairment. A conservative cascade input-referred third-order intercept estimate is about \(+7.2\) dBm, dominated by the finite gain before the mixer and PGA.
+
+\subsection{Final receiver schematic}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.99\textwidth]{c_receiver_schematic.png}
+\caption{Final project receiver schematic/cascade. The LO/VCO is represented as a Microwave Office element as allowed by the assignment.}
+\end{figure}
+
+\subsection{Important thermal-noise feasibility check}
+
+The specified \(-90\) dBm receive power and 100 Mb/s data rate impose a hard energy constraint. At \(T=290\) K,
+\[
+N_0=kT=1.380649\times10^{-23}(290)=4.00\times10^{-21}\ {\rm W/Hz}.
+\]
+The available bit energy is
+\[
+E_b=\frac{P_r}{R_b}=\frac{10^{-12}\ {\rm W}}{10^8\ {\rm bit/s}}=10^{-20}\ {\rm J},
+\]
+and hence
+\[
+\left(\frac{E_b}{N_0}\right)_{\rm input}
+=\frac{10^{-20}}{4.00\times10^{-21}}
+=2.498=\boxed{3.98\ {\rm dB}}.
+\]
+Equivalently, the input \(E_s/N_0\) is \(3.98+6.02=10.00\) dB. Even an ideal noiseless receiver cannot increase this input energy ratio. After the selected receiver's 3.48 dB noise figure,
+\[
+\left(\frac{E_b}{N_0}\right)_{\rm output}=3.98-3.48=\boxed{0.50\ {\rm dB}},
+\]
+or
+\[
+\left(\frac{E_s}{N_0}\right)_{\rm output}=6.52\ {\rm dB}.
+\]
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.86\textwidth]{c_link_feasibility.png}
+\caption{Link feasibility comparison. Component selection cannot overcome a deficit that already exists at the receiver input.}
+\end{figure}
+
+Therefore, the fixed numerical assumptions in the prompt are mutually inconsistent for an uncoded 16-QAM link at BER \(10^{-5}\). The required input \(E_b/N_0\) with this receiver would be
+\[
+13.43+3.48=16.91\ {\rm dB},
+\]
+which is
+\[
+\boxed{12.94\ {\rm dB}}
+\]
+above what \(-90\) dBm provides. Equivalently, the received power would have to be
+\[
+\boxed{P_r\geq-77.06\ {\rm dBm}}
+\]
+for this particular receiver cascade. Even an ideal zero-noise-figure receiver would require approximately \(-80.54\) dBm. Closing the link therefore requires higher transmit power, lower path loss, antenna gain, reduced data rate/bandwidth, lower-order modulation, or forward-error-correction coding gain; replacing only the LNA/mixer/PGA cannot solve the fundamental input-energy deficit.
+
+\subsection{C.2 PGA-output constellation and comments}
+
+Because the rubric asks for the constellation corresponding to the SNR from A.5, Figure~\ref{fig:c2} shows two cases side by side:
+\begin{enumerate}[leftmargin=1.5em]
+\item a target/reference constellation at the required \(E_b/N_0=13.43\) dB; and
+\item the physically consistent output implied by \(-90\) dBm input power, thermal noise, and the selected cascade noise figure.
+\end{enumerate}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{c2_output_constellation.png}
+\caption{PGA-output equivalent constellations after ideal coherent downconversion, matched filtering, and symbol-rate sampling.}
+\label{fig:c2}
+\end{figure}
+
+At the required operating point, the 16 clusters are separate and the measured rms EVM is approximately 10.7\%. This corresponds closely to \(1/\sqrt{E_s/N_0}\), as expected when AWGN dominates. In the physically consistent \(-90\) dBm thermal-noise case, however, the measured rms EVM is approximately 48\%, the clouds overlap strongly, and reliable uncoded 16-QAM decisions are impossible. This contrast is the central receiver-design result.
+
+\section{Section D --- I/Q Mismatch and Phase Noise}
+
+\subsection{EVM definition}
+
+Error-vector magnitude is calculated as
+\[
+{\rm EVM}_{\rm rms}=
+\sqrt{\frac{\frac1N\sum_{n=1}^N |r[n]-s[n]|^2}
+{\frac1N\sum_{n=1}^N |s[n]|^2}},
+\]
+where \(s[n]\) is the ideal transmitted constellation point and \(r[n]\) is the received equalized sample. In dB,
+\[
+{\rm EVM}_{\rm dB}=20\log_{10}({\rm EVM}_{\rm rms}).
+\]
+
+\subsection{D.1 Transmit I/Q amplitude mismatch of 0.5 dB}
+
+A 0.5 dB amplitude mismatch was inserted in the transmit I/Q generation block by applying unequal linear gains to the I and Q rails. The mismatch location is the transmit-side I/Q modulation block in Figure 1, before pulse shaping and carrier modulation.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.65\textwidth]{d1_amp_mismatch_constellation.png}
+\caption{Constellation with 0.5 dB transmit I/Q amplitude mismatch.}
+\end{figure}
+
+The deterministic mismatch-only EVM is approximately 2.88\%. At the target AWGN operating point, the total measured EVM is
+\[
+\boxed{{\rm EVM}_{\rm rms}=10.89\%\quad(-19.26\ {\rm dB}).}
+\]
+The constellation becomes slightly rectangular: one quadrature is stretched relative to the other. The effect is visible but small compared with the AWGN cloud size at the target BER point.
+
+\subsection{D.2 Transmit I/Q phase mismatch of \(0.3^\circ\)}
+
+A \(0.3^\circ\) departure from ideal quadrature was inserted in the transmit carrier phase splitter/90-degree hybrid. The result is cross-coupling between I and Q because the two axes are no longer perfectly orthogonal.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.65\textwidth]{d2_phase_mismatch_constellation.png}
+\caption{Constellation with \(0.3^\circ\) transmit I/Q phase mismatch.}
+\end{figure}
+
+The deterministic mismatch-only EVM is approximately 0.37\%. At the target AWGN operating point, the total measured EVM is
+\[
+\boxed{{\rm EVM}_{\rm rms}=10.65\%\quad(-19.46\ {\rm dB}).}
+\]
+The skew is very small; the AWGN dominates the total EVM. This mismatch would matter more in a high-SNR system whose target EVM were below a few percent.
+
+\subsection{D.3 Receiver phase noise}
+
+The phase-noise injection point is the receiver VCO/LO input to the mixer, highlighted in the final receiver schematic. The specified single-sideband mask is
+\[
+\mathcal L(f)=
+\begin{cases}
+-30\ {\rm dBc/Hz} & \text{at }1\ {\rm kHz},\\
+-75\ {\rm dBc/Hz} & \text{at }10\ {\rm kHz},\\
+-120\ {\rm dBc/Hz} & \text{at }1\ {\rm MHz}.
+\end{cases}
+\]
+A log-log interpolated phase-noise spectrum was synthesized and applied as a multiplicative phase rotation \(e^{j\phi(t)}\) in the complex-baseband equivalent receiver model.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.75\textwidth]{d3_phase_noise_mask.png}
+\caption{Receiver VCO phase-noise mask approximation used for simulation.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.67\textwidth]{d3_phase_noise_constellation.png}
+\caption{PGA-output equivalent constellation with receiver LO phase noise and target-level AWGN.}
+\end{figure}
+
+The simulated free-running phase-noise realization has approximately \(10.47^\circ\) rms phase variation and produces
+\[
+\boxed{{\rm EVM}_{\rm rms}=35.7\%\quad(-8.95\ {\rm dB}).}
+\]
+The outer constellation points rotate through visibly larger radii than the inner points, producing circular arcs. Phase noise is therefore much more damaging than the specified small I/Q mismatches. A practical receiver would require a carrier-recovery loop or a much cleaner synthesizer; the loop bandwidth and tracking dynamics would determine how much low-frequency phase noise is suppressed.
+
+\subsection{D.4 Redesign decision and component metrics}
+
+Two separate redesign conclusions follow.
+
+\paragraph{I/Q mismatch.} No redesign is required for the specified \(0.5\) dB amplitude and \(0.3^\circ\) phase mismatch if the only target is the \(10^{-5}\) BER operating point. Their deterministic EVM contributions, approximately 2.88\% and approximately 0.37\%, are small compared with the 10.7\% AWGN-limited EVM at the target point.
+
+\paragraph{Phase noise.} The specified free-running VCO phase noise is not acceptable for clean uncoded 16-QAM at this SNR target. A lower-phase-noise synthesizer or carrier-recovery loop is required. A system-level phase-noise allocation should keep residual phase jitter to roughly \(1^\circ\)--\(2^\circ\) rms or less so that its EVM contribution remains small compared with 10.7\%.
+
+\paragraph{Receiver noise/link closure.} Replacing the LNA, mixer, or PGA cannot close the 12.94 dB deficit produced by the fixed \(-90\) dBm receive level. A representative lower-noise alternative cascade was evaluated:
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{p{0.24\linewidth}cccc}
+\toprule
+Alternative component & Gain & NF & IIP3/linearity & Comment\\
+\midrule
+Mini-Circuits ZRL-2400LN+ LNA & 26.78 dB at 2.4 GHz & 1.03 dB & OIP3 40.37 dBm; IIP3 \(\approx13.6\) dBm & connectorized high-gain LNA\\
+Analog Devices LTC5542 mixer & \(+8\) dB conversion gain at 2.4 GHz & 9.9 dB & IIP3 \(+26.8\) dBm & active high-linearity downconverter\\
+Analog Devices ADL5246 VGA & up to 31.5 dB & about 1 dB input-amplifier NF & OIP3 37 dBm at 2.2 GHz & higher-integration VGA/driver\\
+\bottomrule
+\end{tabular}
+\caption{Alternative market components considered for redesign.}
+\end{table}
+
+Using TQP3M9037 with the LTC5542 instead of the passive ADL5350 gives an estimated cascade NF of about 3.22 dB rather than 3.48 dB, only a 0.26 dB improvement. Even substituting the higher-gain ZRL-2400LN+ improves the cascade only marginally because the mandatory 2 dB input attenuator is placed before the LNA and directly adds noise before any gain. Thus:
+\[
+\boxed{\text{component substitution alone cannot satisfy the A.5 SNR at }-90\ {\rm dBm}.}
+\]
+
+The recommended redesign is one or more of the following:
+\begin{itemize}[leftmargin=1.2em]
+\item increase the received power by at least \(12.94\) dB for the selected cascade;
+\item reduce the path loss from 90 dB to approximately 77 dB or less;
+\item add equivalent transmit/receive antenna gain totaling at least 12.94 dB;
+\item reduce the information rate or use a more robust modulation;
+\item add forward-error-correction coding gain and evaluate coded BER rather than uncoded BER;
+\item remove or relocate the 2 dB input attenuator if it is not physically required, because front-end loss directly degrades receiver noise figure.
+\end{itemize}
+
+
+\section{Interactive Web Application for Simulation and Optimization}
+
+A lightweight browser application was developed as an interactive companion to the analytical report. It is implemented as a dependency-free HTML/CSS/JavaScript page in \texttt{webapp/index.html}, so it can be opened locally or hosted as a static page. The application uses the same Gray-mapped 16-QAM BER expression, thermal-noise model, Friis cascade equation, vendor-component presets, RRC bandwidth relationship, and EVM approximation as the report.
+
+\subsection{Interactive controls and visualizations}
+
+The web application provides live controls for:
+\begin{itemize}[leftmargin=1.2em]
+\item transmit power, path loss, antenna gain, data rate, temperature, target BER, and RRC roll-off;
+\item front-end attenuator and bandpass-filter insertion losses;
+\item LNA, mixer, and PGA/VGA component presets;
+\item transmit I/Q amplitude mismatch, transmit quadrature phase mismatch, and residual receiver LO phase jitter.
+\end{itemize}
+
+The generated visualizations are a symbol constellation, theoretical BER curve with the operating point, ideal RRC spectrum shape, cumulative link-budget waterfall, and a stage-by-stage cascade table. The application also displays output \(E_b/N_0\), predicted BER, cascade noise figure/gain, received power, required received power, and power margin.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.96\textwidth]{webapp_default.png}
+\caption{Interactive simulator in the default report configuration: 0 dBm transmit power, 90 dB path loss, no antenna gain, 100 Mb/s, 290 K, \(\alpha=0.35\), TQP3M9037/ADL5350/ADL5240 receiver, and 2 dB attenuator/filter losses. The application reproduces the report result: output \(E_b/N_0=0.50\) dB and a \(-12.94\) dB power margin.}
+\end{figure}
+
+\subsection{Optimizer objective and optimized configuration}
+
+The optimizer objective is minimum transmit power while meeting the selected BER target. It scans the component presets, allocates antenna gain up to a user-specified maximum, and then calculates the required transmit power. This is not a claim that amplifier gain improves SNR; rather, the optimizer selects the lowest-effective-noise cascade and then closes the remaining thermal-noise link budget using antenna gain and transmit power.
+
+With the default 90 dB path loss, 100 Mb/s rate, BER target \(10^{-5}\), and a 12 dB maximum antenna-gain allowance, the optimizer recommends:
+\begin{center}
+\begin{tabular}{ll}
+\toprule
+Parameter & Optimized value\\
+\midrule
+LNA & Mini-Circuits ZRL-2400LN+\\
+Mixer & Analog Devices LTC5542\\
+PGA/VGA & Analog Devices ADL5240\\
+Total antenna gain & 12.0 dB\\
+Transmit power & approximately 0.6 dBm\\
+Cascade noise figure & approximately 3.14 dB\\
+Received/required power & approximately \(-77.4\) dBm\\
+Predicted BER & approximately \(9.9\times10^{-6}\)\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.96\textwidth]{webapp_optimized.png}
+\caption{Optimized configuration. The constellation contracts into 16 separated clusters, output \(E_b/N_0\) is approximately 13.44 dB, and the link margin is approximately 0 dB. The result is a minimum-power boundary solution, so additional margin would be needed for fading, implementation loss, temperature variation, and component tolerances.}
+\end{figure}
+
+\subsection{Engineering interpretation of the web application}
+
+The interactive result reinforces the main report conclusion. Component substitution alone produces only a small noise-figure improvement because the mandatory front-end loss occurs before the LNA and the input energy ratio is already low. The meaningful design levers are antenna gain, path loss, transmit power, data rate, coding gain, temperature, and front-end loss. The optimizer's 0.6 dBm transmit-power result is conditional on the full 12 dB antenna-gain allowance; without that allowance, the original 0 dBm/90 dB configuration remains infeasible by nearly 13 dB.
+
+The web application is intended for design exploration rather than final hardware verification. A production design would additionally require S-parameter matching, filter implementation loss, phase-locked-loop phase-noise integration, blocker/intermodulation analysis, AGC dynamic range, ADC quantization, fading margin, thermal variation, and measured component data.
+
+
+\subsection{Open educational repository and hosted deployment}
+
+The project is published as an educational GitHub repository at \url{https://github.com/Tnzr/rf-qam-design}. The repository contains the report source and PDF, Python and MATLAB-compatible implementations, executed Jupyter notebooks, generated figures, the interactive application, and the narrated presentation assets. Four notebooks provide a guided learning path: BER/link budget, RRC pulse shaping and spectra, receiver cascade noise figure, and EVM impairments.
+
+The application is also hosted as a static GitHub Pages site at \url{https://tnzr.github.io/rf-qam-design/}. Because it has no backend or build dependency, it can also be launched locally with \texttt{python3 -m http.server 4173} from the repository root.
+
+\begin{figure}[H]
+\centering
+\begin{minipage}{0.43\textwidth}
+\centering
+\includegraphics[width=0.48\textwidth]{github_repo_qr.png}\\[1mm]
+{\small GitHub repository}
+\end{minipage}\hfill
+\begin{minipage}{0.43\textwidth}
+\centering
+\includegraphics[width=0.48\textwidth]{webapp_qr.png}\\[1mm]
+{\small Hosted interactive simulator}
+\end{minipage}
+\caption{QR access links for the educational source repository and hosted interactive simulator.}
+\end{figure}
+
+\section{AI Tool Use and Prompting Documentation}
+
+AI assistance was used as an engineering calculation and verification tool rather than as a substitute for checking the final results. The principal prompts/tasks given to the AI assistant were:
+
+\begin{enumerate}[leftmargin=1.5em]
+\item ``Derive and verify the Gray-mapped square 16-QAM BER expression as a function of \(E_b/N_0\), then solve numerically for BER \(10^{-5}\).''
+\item ``Construct a complex-baseband equivalent 16-QAM simulation at 100 Mb/s and 2.4 GHz using RRC filtering; compare roll-off factors 0.01, 0.35, 0.5, and 1.''
+\item ``Select commercial 2.4 GHz receiver components from vendor data sheets and calculate the Friis cascade noise figure.''
+\item ``Audit the receiver design using thermal noise at 290 K; verify whether \(-90\) dBm at 100 Mb/s can meet the required \(E_b/N_0\).''
+\item ``Inject 0.5 dB I/Q amplitude mismatch, \(0.3^\circ\) quadrature phase mismatch, and a specified receiver phase-noise mask; plot constellations and calculate rms EVM.''
+\item ``Generate a concise engineering report with equations, figures, design assumptions, and limitations explicitly documented.''
+\item ``Build a lightweight interactive web application for tuning the RF system parameters and optimizing the default configuration.''
+\end{enumerate}
+
+The implementation used a Monte-Carlo/deterministic hybrid: pseudo-random bits and noise were generated numerically, while the BER threshold and cascade noise figure were calculated analytically. Complex-baseband equivalent simulation was used instead of time-domain simulation at the actual 2.4 GHz carrier. This is standard practice because a quadrature carrier translation does not change the envelope statistics, occupied bandwidth, EVM, or noise figure results when image filtering and frequency conversion are ideal.
+
+\section{Conclusions}
+
+\begin{itemize}[leftmargin=1.2em]
+\item The 16-QAM bit rate is 100 Mb/s and the symbol rate is 25 MBd.
+\item The selected RRC value \(\alpha=0.35\) occupies 33.75 MHz at RF.
+\item Gray-mapped 16-QAM requires \(E_b/N_0=13.43\) dB for uncoded BER \(10^{-5}\), equivalent to \(E_s/N_0=19.46\) dB.
+\item The selected commercial receiver cascade has 26.3 dB gain and 3.48 dB noise figure.
+\item The specified \(-90\) dBm input supplies only \(E_b/N_0=3.98\) dB at 100 Mb/s and 290 K. The link is therefore infeasible for the required uncoded BER without increased received power, coding, or changed link parameters.
+\item The project is published with executable educational notebooks and a hosted simulator at \url{https://tnzr.github.io/rf-qam-design/}.
+\item The 0.5 dB amplitude and \(0.3^\circ\) phase mismatches are minor compared with target AWGN. The specified free-running phase noise is severe and requires a cleaner synthesizer or carrier recovery.
+\end{itemize}
+
+\section{References}
+
+\begin{enumerate}[leftmargin=1.5em]
+\item Liquid SDR, ``Linear Modem Bit Error Rates, Part II: Derivation,'' derivation of exact Gray-mapped 16-QAM BER. \url{https://liquidsdr.org/blog/modem-ber-calc/}
+\item University of Southampton ELEC6214 lecture notes, ``16QAM Bit Error Rate,'' Gray-coded 4-PAM/16-QAM error-probability derivation. \url{https://www.southampton.ac.uk/~sqc/ELEC6214/AWCNS-L9.pdf}
+\item Qorvo, ``TQP3M9037 -- 2.3--2.4 GHz Reference Design,'' gain, noise figure, P1dB and OIP3 at 2.4 GHz. \url{https://www.qorvo.com/products/r/ra008332}
+\item Analog Devices, ``ADL5350: LF to 4 GHz High Linearity Y-Mixer Data Sheet.'' \url{https://www.analog.com/media/en/technical-documentation/data-sheets/adl5350.pdf}
+\item Analog Devices, ``ADL5240: 100 MHz to 4000 MHz RF/IF Digitally Controlled VGA Data Sheet.'' \url{https://www.analog.com/media/en/technical-documentation/data-sheets/adl5240.pdf}
+\item Analog Devices, ``LTC5542: 1.6 GHz to 2.7 GHz High Dynamic Range Downconverting Mixer.'' \url{https://www.analog.com/media/en/technical-documentation/data-sheets/5542f.pdf}
+\item Mini-Circuits, ``ZRL-2400LN+ Typical Performance Data.'' \url{https://www.minicircuits.com/pages/s-params/ZRL-2400LN+_VIEW.pdf}
+\item J. G. Proakis and M. Salehi, \emph{Digital Communications}, McGraw-Hill, standard QAM, matched-filter and noise-analysis background.
+\end{enumerate}
+
+
+\appendix
+\section{MATLAB-Compatible Implementation}
+\small
+The following MATLAB-compatible script reproduces the principal BER, spectrum, cascade-noise and constellation calculations. The report figures were generated from the equivalent Python implementation and cross-checked against these equations.
+
+\lstset{basicstyle=\ttfamily\tiny,breaklines=true,columns=fullflexible,keepspaces=true}
+\lstinputlisting{../scripts/qam16_project.m}
+
+\end{document}

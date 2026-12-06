@@ -1,6 +1,6 @@
 # YouTube metadata
 
-Published video: https://youtu.be/jxDPoyl_LXY
+Published video: https://youtu.be/TmyWfGEzGws
 
 ## Title
 EEEL 6439 | AI-Based End-to-End 16-QAM RF System Design and Interactive Link Optimizer

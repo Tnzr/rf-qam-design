@@ -9,7 +9,7 @@ End-to-end 100 Mb/s 16-QAM communication-system design at 2.4 GHz: Gray-mapped B
 Key result: the default -90 dBm receive-power configuration is thermal-noise infeasible for uncoded BER 1e-5 at 100 Mb/s; the optimizer explores antenna-gain, transmit-power, and component-selection tradeoffs required to close the link.
 
 Educational GitHub repository: https://github.com/Tnzr/rf-qam-design
-Interactive simulator: https://rf-qam-design.bryan-garcia-b9r.workers.dev/
+Interactive simulator: https://tnzr.github.io/rf-qam-design/
 
 The repository includes the PDF report, Python and MATLAB-compatible source, four executed Jupyter notebooks, generated figures, presentation assets, and the static web application.
 

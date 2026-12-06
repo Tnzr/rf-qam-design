@@ -34,6 +34,6 @@ with open(ROOT+'/build/images.txt','w') as f:
         f.write(f"file '../slides/{s}'\n")
         f.write(f'duration {durations[i]:.3f}\n')
     f.write(f"file '../slides/{slides[-1]}'\n")
-subprocess.run(['ffmpeg','-y','-v','error','-f','concat','-safe','0','-i',ROOT+'/build/images.txt','-vf','fps=30,format=yuv420p','-c:v','libx264','-preset','medium','-crf','19',ROOT+'/build/video_noaudio.mp4'],check=True)
+subprocess.run(['ffmpeg','-y','-v','error','-f','concat','-safe','0','-i',ROOT+'/build/images.txt','-vf','fps=30,format=yuv420p','-c:v','libx264','-preset','veryfast','-crf','19',ROOT+'/build/video_noaudio.mp4'],check=True)
 subprocess.run(['ffmpeg','-y','-v','error','-i',ROOT+'/build/video_noaudio.mp4','-i',ROOT+'/build/narration.wav','-c:v','copy','-c:a','aac','-b:a','160k','-af','afade=t=in:st=0:d=0.4,afade=t=out:st='+f'{total-1.2:.2f}'+':d=1.1','-shortest',ROOT+'/RF_QAM_demo_presentation.mp4'],check=True)
 print('done')

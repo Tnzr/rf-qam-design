@@ -68,7 +68,7 @@ def slide(title,subtitle,bullets,image=None,accent=ACCENT,footer=None,imagelayou
     if footer:
         d.text((80,H-62),footer,font=font(22),fill=MUTED)
     else:
-        d.text((80,H-62),'EEEL 6439 • Dr. Elias Alwan • FIU  •  16-QAM at 2.4 GHz  •  github.com/Tnzr/rf-qam-design',font=font(22),fill=MUTED)
+        d.text((80,H-62),'Bryan Garcia Rodriguez • EEEL 6439 • FIU  •  16-QAM at 2.4 GHz  •  github.com/Tnzr/rf-qam-design',font=font(22),fill=MUTED)
     try:
         qr=Image.open(ROOT+'/assets/github_repo_qr.png').convert('RGB').resize((112,112),Image.Resampling.LANCZOS)
         im.paste(qr,(W-145,H-145))
@@ -78,7 +78,7 @@ def slide(title,subtitle,bullets,image=None,accent=ACCENT,footer=None,imagelayou
     return im
 
 slides=[
-dict(file='01_title.png',title='AI-Based End-to-End RF System Design',subtitle='100 Mb/s 16-QAM link at 2.4 GHz',image='webapp_optimized.png',bullets=['Quadrature modulation, RRC pulse shaping, path loss, receiver cascade, impairments, and interactive optimization.','Prepared by Bryan Garcia Rodriguez with documented AI-assisted analysis.']),
+dict(file='01_title.png',title='AI-Based End-to-End RF System Design',subtitle='100 Mb/s 16-QAM link at 2.4 GHz',image='webapp_optimized.png',footer='Bryan Garcia Rodriguez  •  EEEL 6439  •  Dr. Elias Alwan  •  FIU  •  github.com/Tnzr/rf-qam-design',bullets=['Quadrature modulation, RRC pulse shaping, path loss, receiver cascade, impairments, and interactive optimization.','Prepared by Bryan Garcia Rodriguez with documented AI-assisted analysis.']),
 dict(file='02_architecture.png',title='System Architecture',subtitle='Complex-baseband equivalent design flow',image='c_receiver_schematic.png',imagelayout='bottom',bullets=['Four bits per symbol generate Gray-mapped I and Q four-level rails at 25 MBd.','The receiver cascade includes loss, LNA, filtering, mixing, and programmable gain.','The VCO is modeled as a Microwave Office element; phase noise is injected at the LO.']),
 dict(file='03_ber.png',title='BER Requirement',subtitle='Gray-mapped square 16-QAM over AWGN',image='a4_ber_theory.png',bullets=['The exact bit-error expression is evaluated numerically rather than using only the nearest-neighbor approximation.','BER 10⁻⁵ requires Eb/N0 = 13.43 dB, equivalent to Es/N0 = 19.46 dB.','This target becomes the reference for receiver noise and EVM analysis.']),
 dict(file='04_spectrum.png',title='Spectrum and Path Loss',subtitle='25 MBd with RRC roll-off 0.35',image='a7_rolloff_spectra.png',bullets=['Occupied bandwidth is (1+α)Rs = 33.75 MHz for α = 0.35.','Higher roll-off factors widen the channel; lower roll-off factors improve spectral efficiency but are harder to implement.','The 90 dB path-loss block reduces a 0 dBm transmit channel to −90 dBm at the receiver.']),
@@ -87,7 +87,7 @@ dict(file='06_webapp_default.png',title='Interactive Web Application',subtitle='
 dict(file='07_webapp_optimized.png',title='Automatic Optimization',subtitle='Minimum transmit power subject to antenna-gain allowance',image='webapp_optimized.png',bullets=['The optimizer scans component presets, allocates antenna gain, and computes required transmit power.','With 12 dB antenna-gain allowance it selects ZRL-2400LN+, LTC5542, and ADL5240.','The resulting boundary design uses about 0.6 dBm transmit power and closes BER near 10⁻⁵, but with essentially zero margin.']),
 dict(file='08_impairments.png',title='Impairment Analysis',subtitle='I/Q mismatch and receiver phase noise',image='d3_phase_noise_constellation.png',bullets=['0.5 dB amplitude mismatch contributes about 2.9 percent deterministic EVM; 0.3 degree phase mismatch contributes only about 0.37 percent.','The specified free-running phase-noise mask is much more severe, producing rotational spreading and about 35.7 percent EVM in the simulated realization.','A cleaner synthesizer or carrier-recovery loop is required before practical deployment.']),
 dict(file='09_conclusion.png',title='Design Conclusion',subtitle='What the optimization really means',image='c_link_feasibility.png',bullets=['The original −90 dBm, 100 Mb/s, uncoded 16-QAM configuration is fundamentally thermal-noise limited.','Component substitution gives only a few tenths of a dB improvement; antenna gain, path-loss reduction, transmit power, lower rate, or coding gain are the real closure mechanisms.','The interactive webapp makes these tradeoffs visible and provides a reproducible optimization workflow.']),
-dict(file='10_repository.png',title='Open Educational Repository',subtitle='Executable notebooks, report, simulator, and demo assets',image='github_access.png',bullets=['The GitHub repository contains the full report, Python and MATLAB-compatible scripts, generated figures, four executed Jupyter notebooks, and the interactive web application.','The static simulator is hosted with GitHub Pages for one-click browser access, and the same app can be launched locally with a single Python HTTP-server command.','Scan either QR code to continue the design exploration or reuse the material for coursework.'])
+dict(file='10_repository.png',title='Open Educational Repository',subtitle='Executable notebooks, report, simulator, and demo assets',image='github_access.png',footer='Bryan Garcia Rodriguez  •  EEEL 6439  •  Dr. Elias Alwan  •  FIU  •  github.com/Tnzr/rf-qam-design',bullets=['The GitHub repository contains the full report, Python and MATLAB-compatible scripts, generated figures, four executed Jupyter notebooks, and the interactive web application.','The static simulator is hosted with GitHub Pages for one-click browser access, and the same app can be launched locally with a single Python HTTP-server command.','Scan either QR code to continue the design exploration or reuse the material for coursework.'])
 ]
 
 narration=[
@@ -105,7 +105,7 @@ narration=[
 
 os.makedirs(DEMO+'/slides',exist_ok=True)
 for spec in slides:
-    im=slide(spec['title'],spec['subtitle'],spec['bullets'],spec.get('image'),imagelayout=spec.get('imagelayout','right'))
+    im=slide(spec['title'],spec['subtitle'],spec['bullets'],spec.get('image'),footer=spec.get('footer'),imagelayout=spec.get('imagelayout','right'))
     im.save(DEMO+'/slides/'+spec['file'],quality=95)
 
 # TTS generation
